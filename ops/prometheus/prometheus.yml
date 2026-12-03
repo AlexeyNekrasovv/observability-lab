@@ -1,0 +1,35 @@
+# Конфигурация Prometheus для учебного стенда.
+#
+# Ключевая идея pull-модели: Prometheus САМ ходит на /actuator/prometheus
+# каждые scrape_interval секунд. Приложение не «отправляет» метрики никуда
+# и не знает о Prometheus — оно просто отдаёт текстовую экспозицию по HTTP.
+
+global:
+  # 5s вместо дефолтных 15s: на графиках в Grafana всё появляется быстро,
+  # что важно при обучении. В проде 15-60s.
+  scrape_interval: 5s
+  evaluation_interval: 5s
+  external_labels:
+    # добавляется ко всем сериям этого Prometheus: пригодится, когда
+    # инстансов станет больше одного
+    env: lab
+
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+scrape_configs:
+  # Prometheus скрейпит сам себя: отсюда метрики up, scrape_duration_seconds
+  # и prometheus_tsdb_* — «кто следит за следящим»
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # Наше приложение. Обрати внимание: job и instance попадут в метки каждой
+  # серии, и именно по ним в PromQL фильтруют: {job="orders-service"}
+  - job_name: orders-service
+    metrics_path: /actuator/prometheus
+    scrape_interval: 5s
+    static_configs:
+      - targets: ['host.docker.internal:8080']
+        labels:
+          service: orders-service

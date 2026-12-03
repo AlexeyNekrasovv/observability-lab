@@ -1,0 +1,55 @@
+# Стенд для лаборатории: Prometheus + Grafana.
+# Приложение (Spring Boot) работает НЕ в докере, на хосте:8080,
+# поэтому Prometheus ходит за метриками через host.docker.internal.
+#
+# Запуск:  docker compose up -d
+# Логи:    docker compose logs -f prometheus
+# Стоп:    docker compose down          (данные останутся в volume)
+# Сброс:   docker compose down -v       (удалить и данные)
+
+services:
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    container_name: lab-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      # без этого не работает POST /-/reload после правки конфига
+      - --web.enable-lifecycle
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./ops/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    extra_hosts:
+      # даёт host.docker.internal даже там, где Docker его не подставляет сам
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    container_name: lab-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      # ЛОГИН ПО УМОЛЧАНИЮ: admin / admin (Grafana попросит сменить при первом входе).
+      # Это локальный учебный стенд, не выставляй его в интернет как есть.
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      # быстрее видно результат: минимальный шаг графиков 5s, как scrape_interval
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/orders-overview.json
+    volumes:
+      - ./ops/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./ops/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  prometheus-data:
+  grafana-data:

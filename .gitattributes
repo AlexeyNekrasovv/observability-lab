@@ -1,0 +1,14 @@
+# Нормализация переводов строк: в репозитории LF, в рабочей копии — как принято в ОС.
+* text=auto
+
+*.java   text diff=java
+*.xml    text
+*.yml    text
+*.yaml   text
+*.md     text
+*.json   text
+*.sh     text eol=lf
+
+# бинарники не трогаем
+*.png    binary
+*.jar    binary

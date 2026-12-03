@@ -1,0 +1,17 @@
+# Провайдер дашбордов: Grafana читает JSON-файлы из папки и перечитывает их
+# каждые 10 секунд. Правишь JSON в репозитории — дашборд обновляется сам.
+# Это и есть «dashboards as code»: дашборды лежат в git, а не в голове и не в UI.
+
+apiVersion: 1
+
+providers:
+  - name: lab
+    orgId: 1
+    folder: Lab
+    folderUid: lab
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards

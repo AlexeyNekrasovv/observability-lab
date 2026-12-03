@@ -1,0 +1,17 @@
+# Datasource создаётся при старте Grafana — руками в UI ничего добавлять не нужно.
+# uid фиксирован ("prometheus"), потому что на него ссылаются панели дашбордов.
+
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    jsonData:
+      # подсказывает Grafana, с каким шагом реально приходят данные
+      timeInterval: 5s
+      # включает автодополнение метрик и лейблов в редакторе запросов
+      httpMethod: POST
